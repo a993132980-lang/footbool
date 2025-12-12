@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>广东非遗文化探索</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+            background-color: #f8f5f0;
+            color: #333;
+            overflow-x: hidden;
+            touch-action: pan-y;
+        }
+        
+        .h5-container {
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto;
+            background-color: #fff;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            position: relative;
+            min-height: 100vh;
+        }
+        
+        .screen {
+            width: 100%;
+            height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .screen.hidden {
+            display: none;
+        }
+        
+        /* 一镜到底长图容器 */
+        .long-scroll-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 500vh;
+            transition: transform 1.5s cubic-bezier(0.22, 0.61, 0.36, 1);
+        }
+        
+        .long-scroll-section {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+        }
+        
+        /* 进度指示器 */
+        .scroll-indicator {
+            position: fixed;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .scroll-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.5);
+            border: 2px solid #c9a46d;
+            transition: all 0.3s ease;
+        }
+        
+        .scroll-dot.active {
+            background-color: #c9a46d;
+            transform: scale(1.3);
+        }
+        
+        /* 通用样式 */
+        .page-title {
+            font-size: 2.2rem;
+            color: #b22222;
+            margin-bottom: 20px;
+            text-align: center;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.1);
+            position: relative;
+            padding-bottom: 15px;
+        }
+        
+        .page-title::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 3px;
+            background: linear-gradient(to right, #b22222, #c9a46d);
+        }
+        
+        .page-subtitle {
+            font-size: 1.2rem;
+            color: #666;
+            margin-bottom: 30px;
+            text-align: center;
+            max-width: 90%;
+        }
+        
+        .content-box {
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            margin: 15px;
+            border: 1px solid #e8dfd3;
+        }
+        
+        .btn {
+            background: linear-gradient(to right, #b22222, #d9534f);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 30px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(185, 34, 34, 0.3);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(185, 34, 34, 0.4);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .nav-btn {
+            position: fixed;
+            bottom: 30px;
+            z-index: 100;
+            font-size: 1rem;
+        }
+        
+        .prev-btn {
+            left: 20px;
+            background: linear-gradient(to right, #666, #888);
+        }
+        
+        .next-btn {
+            right: 20px;
+        }
+        
+        /* 画中画容器 */
+        .pip-container {
+            position: fixed;
+            bottom: 100px;
+            right: 20px;
+            width: 150px;
+            height: 200px;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            z-index: 999;
+            border: 3px solid #c9a46d;
+            transition: all 0.5s ease;
+        }
+        
+        .pip-container.minimized {
+            width: 80px;
+            height: 80px;
+            bottom: 30px;
+        }
+        
+        .pip-content {
+            width: 100%;
+            height: 100%;
+            background-color: #333;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        
+        .pip-title {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            color: #c9a46d;
+            text-align: center;
+            padding: 0 10px;
+        }
+        
+        .pip-video {
+            width: 100%;
+            height: 60%;
+            object-fit: cover;
+        }
+        
+        .pip-control {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background-color: rgba(0,0,0,0.5);
+            color: white;
+            border: none;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        
+        /* 微信对话样式 */
+        .wechat-container {
+            background-color: #eaeaea;
+            border-radius: 10px;
+            padding: 10px;
+            height: 60vh;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+        
+        .chat-date {
+            text-align: center;
+            color: #888;
+            font-size: 0.8rem;
+            margin: 10px 0;
+        }
+        
+        .message {
+            display: flex;
+            margin-bottom: 15px;
+            max-width: 85%;
+        }
+        
+        .message.other {
+            align-self: flex-start;
+        }
+        
+        .message.self {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+            margin-left: auto;
+        }
+        
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 5px;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .message-content {
+            background-color: white;
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin: 0 10px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+            position: relative;
+        }
+        
+        .message.other .message-content {
+            border-top-left-radius: 0;
+        }
+        
+        .message.self .message-content {
+            background-color: #95ec69;
+            border-top-right-radius: 0;
+        }
+        
+        .message-text {
+            font-size: 1rem;
+            line-height: 1.4;
+        }
+        
+        /* 朋友圈样式 */
+        .moment-container {
+            background-color: white;
+            border-radius: 10px;
+            padding: 15px;
+            height: 65vh;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+        
+        .moment-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .moment-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-right: 15px;
+        }
+        
+        .moment-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .moment-user-info h3 {
+            font-size: 1.2rem;
+            margin-bottom: 5px;
+        }
+        
+        .moment-user-info p {
+            color: #888;
+            font-size: 0.9rem;
+        }
+        
+        .moment-item {
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .moment-text {
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+        
+        .moment-images {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+        
+        .moment-img {
+            width: 100%;
+            height: 100px;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        
+        .moment-img img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .moment-actions {
+            display: flex;
+            justify-content: space-between;
+            color: #888;
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+        
+        /* 非遗项目卡片 */
+        .heritage-card {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            margin-bottom: 25px;
+            transition: transform 0.3s ease;
+        }
+        
+        .heritage-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .heritage-img {
+            width: 100%;
+            height: 200px;
+            overflow: hidden;
+        }
+        
+        .heritage-img img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+        
+        .heritage-card:hover .heritage-img img {
+            transform: scale(1.05);
+        }
+        
+        .heritage-info {
+            padding: 20px;
+        }
+        
+        .heritage-title {
+            font-size: 1.4rem;
+            color: #b22222;
+            margin-bottom: 10px;
+        }
+        
+        .heritage-desc {
+            color: #666;
+            line-height: 1.5;
+            margin-bottom: 15px;
+        }
+        
+        /* 首页样式 */
+        .cover-screen {
+            background: linear-gradient(135deg, #b22222 0%, #c9a46d 100%);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .logo {
+            font-size: 3.5rem;
+            margin-bottom: 20px;
+            color: #ffd700;
+        }
+        
+        .cover-title {
+            font-size: 2.8rem;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .cover-subtitle {
+            font-size: 1.3rem;
+            margin-bottom: 40px;
+            max-width: 80%;
+            opacity: 0.9;
+        }
+        
+        /* 结束页样式 */
+        .end-screen {
+            background: linear-gradient(135deg, #1a3c7d 0%, #2a5caa 100%);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .end-title {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+        }
+        
+        .end-subtitle {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            max-width: 80%;
+        }
+        
+        .share-btns {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+        
+        .share-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background-color: rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .share-btn:hover {
+            background-color: rgba(255,255,255,0.3);
+            transform: scale(1.1);
+        }
+        
+        /* 响应式调整 */
+        @media (max-width: 480px) {
+            .page-title {
+                font-size: 1.8rem;
+            }
+            
+            .cover-title {
+                font-size: 2.2rem;
+            }
+            
+            .pip-container {
+                width: 130px;
+                height: 170px;
+            }
+            
+            .pip-container.minimized {
+                width: 60px;
+                height: 60px;
+            }
+        }
+        
+        /* 动画效果 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.8s ease forwards;
+        }
+        
+        /* 页面切换动画 */
+        .screen {
+            opacity: 1;
+            transition: opacity 0.5s ease;
+        }
+        
+        .screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="h5-container">
+        <!-- 一镜到底长图容器 -->
+        <div class="long-scroll-container" id="longScrollContainer">
+            <!-- 第一屏：封面 -->
+            <section class="long-scroll-section" id="section1" style="background: linear-gradient(135deg, #b22222 0%, #c9a46d 100%);">
+                <div class="content-box" style="background-color: rgba(255,255,255,0.95); max-width: 90%;">
+                    <div class="logo">
+                        <i class="fas fa-landmark"></i>
+                    </div>
+                    <h1 class="page-title" style="color: #b22222;">广东非遗文化探索</h1>
+                    <p class="page-subtitle">穿越千年，感受岭南非物质文化遗产的独特魅力</p>
+                    <p style="text-align: center; margin-top: 30px; color: #666;">向下滑动开始探索之旅</p>
+                    <div style="text-align: center; margin-top: 20px;">
+                        <i class="fas fa-chevron-down" style="font-size: 1.5rem; color: #c9a46d;"></i>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- 第二屏：画中画展示 -->
+            <section class="long-scroll-section" id="section2" style="background-color: #f0ebe1;">
+                <h2 class="page-title">非遗技艺展示</h2>
+                <p class="page-subtitle">画中画功能展示广东非遗技艺</p>
+                
+                <div class="content-box fade-in">
+                    <h3 style="color: #b22222; margin-bottom: 15px;">潮汕工夫茶艺</h3>
+                    <p style="margin-bottom: 20px; line-height: 1.6;">潮汕工夫茶是广东潮汕地区特有的传统饮茶习俗，是中国茶艺中最具代表性的一种。它不仅是岭南文化的重要载体，更是国家级非物质文化遗产。</p>
+                    
+                    <div style="text-align: center; margin: 25px 0;">
+                        <div style="width: 100%; height: 200px; background-color: #333; border-radius: 10px; overflow: hidden; position: relative;">
+                            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; text-align: center;">
+                                <i class="fas fa-play-circle" style="font-size: 3rem; margin-bottom: 10px;"></i>
+                                <p>点击下方按钮开启画中画模式</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div style="text-align: center;">
+                        <button class="btn" id="pipToggleBtn">
+                            <i class="fas fa-expand"></i> 开启画中画演示
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="content-box fade-in" style="margin-top: 20px;">
+                    <h4 style="color: #b22222; margin-bottom: 10px;">其他广东非遗技艺</h4>
+                    <div style="display: flex; justify-content: space-between; margin-top: 15px;">
+                        <div style="text-align: center; width: 30%;">
+                            <div style="width: 60px; height: 60px; background: linear-gradient(to right, #c9a46d, #b22222); border-radius: 50%; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; color: white;">
+                                <i class="fas fa-mask"></i>
+                            </div>
+                            <p style="font-size: 0.9rem;">粤剧</p>
+                        </div>
+                        <div style="text-align: center; width: 30%;">
+                            <div style="width: 60px; height: 60px; background: linear-gradient(to right, #c9a46d, #b22222); border-radius: 50%; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; color: white;">
+                                <i class="fas fa-cut"></i>
+                            </div>
+                            <p style="font-size: 0.9rem;">广东剪纸</p>
+                        </div>
+                        <div style="text-align: center; width: 30%;">
+                            <div style="width: 60px; height: 60px; background: linear-gradient(to right, #c9a46d, #b22222); border-radius: 50%; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; color: white;">
+                                <i class="fas fa-dragon"></i>
+                            </div>
+                            <p style="font-size: 0.9rem;">醒狮</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- 第三屏：微信对话 -->
+            <section class="long-scroll-section" id="section3" style="background-color: #f0f2f5;">
+                <h2 class="page-title">非遗知识问答</h2>
+                <p class="page-subtitle">通过微信对话了解非遗知识</p>
+                
+                <div class="content-box fade-in">
+                    <div class="wechat-container" id="wechatChat">
+                        <div class="chat-date">今天 10:30</div>
+                        
+                        <div class="message other">
+                            <div class="avatar">
+                                <img src="https://randomuser.me/api/portraits/women/32.jpg" alt="非遗小助手">
+                            </div>
+                            <div class="message-content">
+                                <div class="message-text">你好！我是非遗文化小助手，今天我们来聊聊广东的非物质文化遗产吧！</div>
+                            </div>
+                        </div>
+                        
+                        <div class="message self">
+                            <div class="avatar">
+                                <img src="https://randomuser.me/api/portraits/men/44.jpg" alt="用户">
+                            </div>
+                            <div class="message-content">
+                                <div class="message-text">好啊！广东有哪些著名的非遗项目呢？</div>
+                            </div>
+                        </div>
+                        
+                        <div class="message other">
+                            <div class="avatar">
+                                <img src="https://randomuser.me/api/portraits/women/32.jpg" alt="非遗小助手">
+                            </div>
+                            <div class="message-content">
+                                <div class="message-text">广东非遗非常多！比如粤剧、醒狮、潮汕工夫茶、佛山剪纸、广绣、石湾陶塑等等，其中粤剧还被列入联合国教科文组织人类非物质文化遗产名录呢！</div>
+                            </div>
+                        </div>
+                        
+                        <div class="message self">
+                            <div class="avatar">
+                                <img src="https://randomuser.me/api/portraits/men/44.jpg" alt="用户">
+                            </div>
+                            <div class="message-content">
+                                <div class="message-text">真丰富！我想了解醒狮文化，能介绍一下吗？</div>
+                            </div>
+                        </div>
+                        
+                        <div class="message other">
+                            <div class="avatar">
+                                <img src="https://randomuser.me/api/portraits/women/32.jpg" alt="非遗小助手">
+                            </div>
+                            <div class="message-content">
+                                <div class="message-text">醒狮是广东传统舞蹈，起源于唐代，寓意驱邪避害、吉祥如意。表演时一人舞头，一人舞尾，配合锣鼓音乐，动作威武灵活，是节庆日不可缺少的表演！</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 15px; display: flex; gap: 10px;">
+                        <input type="text" id="chatInput" placeholder="输入你想了解的非遗问题..." style="flex-grow: 1; padding: 12px; border: 1px solid #ddd; border-radius: 20px; font-size: 1rem;">
+                        <button class="btn" id="sendMsgBtn" style="padding: 12px 20px;">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- 第四屏：朋友圈 -->
+            <section class="long-scroll-section" id="section4" style="background-color: #f8f5f0;">
+                <h2 class="page-title">非遗朋友圈</h2>
+                <p class="page-subtitle">看看大家都在分享什么非遗内容</p>
+                
+                <div class="content-box fade-in">
+                    <div class="moment-container" id="momentContainer">
+                        <div class="moment-header">
+                            <div class="moment-avatar">
+                                <img src="https://randomuser.me/api/portraits/women/65.jpg" alt="用户头像">
+                            </div>
+                            <div class="moment-user-info">
+                                <h3>非遗爱好者</h3>
+                                <p>今天 09:15 · 广州</p>
+                            </div>
+                        </div>
+                        
+                        <div class="moment-item">
+                            <div class="moment-text">
+                                今天参观了广东省非遗展览，被潮汕抽纱的精细工艺深深震撼！每一件作品都需要工匠们数月甚至数年的精心制作，这才是真正的匠心精神！
+                            </div>
+                            <div class="moment-images">
+                                <div class="moment-img">
+                                    <div style="width:100%; height:100%; background:linear-gradient(to bottom right, #c9a46d, #b22222); display:flex; align-items:center; justify-content:center; color:white;">
+                                        <i class="fas fa-thread"></i>
+                                    </div>
+                                </div>
+                                <div class="moment-img">
+                                    <div style="width:100%; height:100%; background:linear-gradient(to bottom right, #b22222, #c9a46d); display:flex; align-items:center; justify-content:center; color:white;">
+                                        <i class="fas fa-vest"></i>
+                                    </div>
+                                </div>
+                                <div class="moment-img">
+                                    <div style="width:100%; height:100%; background:linear-gradient(to bottom right, #c9a46d, #333); display:flex; align-items:center; justify-content:center; color:white;">
+                                        <i class="fas fa-hands"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="moment-actions">
+                                <span><i class="far fa-heart"></i> 128</span>
+                                <span><i class="far fa-comment"></i> 24</span>
+                                <span>1小时前</span>
+                            </div>
+                        </div>
+                        
+                        <div class="moment-item">
+                            <div class="moment-text">
+                                学习广绣一个月了，今天完成了第一件小作品！虽然还很稚嫩，但每一针每一线都让我感受到了传统手工艺的魅力。广绣以构图饱满、色彩艳丽著称，是广东非遗的瑰宝！
+                            </div>
+                            <div class="moment-images">
+                                <div class="moment-img">
+                                    <div style="width:100%; height:100%; background:linear-gradient(to bottom right, #ff6b6b, #c9a46d); display:flex; align-items:center; justify-content:center; color:white;">
+                                        <i class="fas fa-edit"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="moment-actions">
+                                <span><i class="far fa-heart"></i> 86</span>
+                                <span><i class="far fa-comment"></i> 15</span>
+                                <span>3小时前</span>
+                            </div>
+                        </div>
+                        
+                        <div class="moment-item">
+                            <div class="moment-text">
+                                佛山木版年画体验活动太有趣了！从刻版到印刷，亲手制作了一张传统年画。佛山木版年画始于明代，色彩鲜艳，寓意吉祥，是岭南民俗文化的活化石。
+                            </div>
+                            <div class="moment-images">
+                                <div class="moment-img">
+                                    <div style="width:100%; height:100%; background:linear-gradient(to bottom right, #c9a46d, #333); display:flex; align-items:center; justify-content:center; color:white;">
+                                        <i class="fas fa-paint-brush"></i>
+                                    </div>
+                                </div>
+                                <div class="moment-img">
+                                    <div style="width:100%; height:100%; background:linear-gradient(to bottom right, #b22222, #c9a46d); display:flex; align-items:center; justify-content:center; color:white;">
+                                        <i class="fas fa-print"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="moment-actions">
+                                <span><i class="far fa-heart"></i> 94</span>
+                                <span><i class="far fa-comment"></i> 18</span>
+                                <span>5小时前</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div style="text-align: center; margin-top: 15px;">
+                        <button class="btn" id="refreshMomentBtn">
+                            <i class="fas fa-sync-alt"></i> 刷新朋友圈
+                        </button>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- 第五屏：非遗项目展示 -->
+            <section class="long-scroll-section" id="section5" style="background-color: #e8f4f8;">
+                <h2 class="page-title">广东非遗精选</h2>
+                <p class="page-subtitle">探索岭南文化瑰宝</p>
+                
+                <div class="content-box fade-in" style="max-height: 70vh; overflow-y: auto;">
+                    <div class="heritage-card">
+                        <div class="heritage-img">
+                            <div style="width:100%; height:100%; background:linear-gradient(to right, #b22222, #c9a46d); display:flex; align-items:center; justify-content:center; color:white; font-size: 3rem;">
+                                <i class="fas fa-theater-masks"></i>
+                            </div>
+                        </div>
+                        <div class="heritage-info">
+                            <h3 class="heritage-title">粤剧</h3>
+                            <p class="heritage-desc">粤剧又称"广东大戏"，是广东传统戏曲之一，流行于广东、广西及港澳地区。唱腔优美，表演细腻，2009年被列入联合国教科文组织人类非物质文化遗产名录。</p>
+                            <button class="btn" style="padding: 8px 20px; font-size: 1rem;">
+                                了解更多
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="heritage-card">
+                        <div class="heritage-img">
+                            <div style="width:100%; height:100%; background:linear-gradient(to right, #c9a46d, #333); display:flex; align-items:center; justify-content:center; color:white; font-size: 3rem;">
+                                <i class="fas fa-dragon"></i>
+                            </div>
+                        </div>
+                        <div class="heritage-info">
+                            <h3 class="heritage-title">醒狮</h3>
+                            <p class="heritage-desc">广东醒狮属于中国狮舞中的南狮，起源于唐代，是驱邪避害的吉祥瑞物。每逢节庆或有重大活动，必有醒狮助兴，长盛不衰，历代相传。</p>
+                            <button class="btn" style="padding: 8px 20px; font-size: 1rem;">
+                                了解更多
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="heritage-card">
+                        <div class="heritage-img">
+                            <div style="width:100%; height:100%; background:linear-gradient(to right, #333, #b22222); display:flex; align-items:center; justify-content:center; color:white; font-size: 3rem;">
+                                <i class="fas fa-mug-hot"></i>
+                            </div>
+                        </div>
+                        <div class="heritage-info">
+                            <h3 class="heritage-title">潮汕工夫茶</h3>
+                            <p class="heritage-desc">潮汕工夫茶是潮汕地区特有的传统饮茶习俗，是中国茶艺中最具代表性的一种。它不仅是岭南文化的重要载体，更是国家级非物质文化遗产。</p>
+                            <button class="btn" style="padding: 8px 20px; font-size: 1rem;">
+                                了解更多
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+        
+        <!-- 进度指示器 -->
+        <div class="scroll-indicator" id="scrollIndicator">
+            <div class="scroll-dot active" data-section="0"></div>
+            <div class="scroll-dot" data-section="1"></div>
+            <div class="scroll-dot" data-section="2"></div>
+            <div class="scroll-dot" data-section="3"></div>
+            <div class="scroll-dot" data-section="4"></div>
+        </div>
+        
+        <!-- 画中画窗口 -->
+        <div class="pip-container minimized" id="pipContainer">
+            <div class="pip-content">
+                <button class="pip-control" id="pipCloseBtn">
+                    <i class="fas fa-times"></i>
+                </button>
+                <h4 class="pip-title">潮汕工夫茶艺</h4>
+                <div class="pip-video">
+                    <div style="width:100%; height:100%; background:linear-gradient(to bottom, #c9a46d, #333); display:flex; flex-direction:column; align-items:center; justify-content:center; color:white; padding: 10px;">
+                        <i class="fas fa-mug-hot" style="font-size: 2rem; margin-bottom: 10px;"></i>
+                        <p style="text-align:center; font-size: 0.8rem;">画中画演示：潮汕工夫茶二十一式</p>
+                    </div>
+                </div>
+                <div style="padding: 8px; font-size: 0.8rem; text-align: center;">
+                    非遗技艺展示中
+                </div>
+            </div>
+        </div>
+        
+        <!-- 导航按钮 -->
+        <button class="nav-btn prev-btn" id="prevBtn">
+            <i class="fas fa-chevron-left"></i> 上一页
+        </button>
+        <button class="nav-btn next-btn" id="nextBtn">
+            下一页 <i class="fas fa-chevron-right"></i>
+        </button>
+    </div>
+
+    <script>
+        // 一镜到底滚动逻辑
+        const longScrollContainer = document.getElementById('longScrollContainer');
+        const scrollIndicator = document.getElementById('scrollIndicator');
+        const scrollDots = document.querySelectorAll('.scroll-dot');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        
+        let currentSection = 0;
+        const totalSections = 5;
+        const sectionHeight = window.innerHeight;
+        let isScrolling = false;
+        
+        // 初始化容器高度
+        longScrollContainer.style.height = `${totalSections * sectionHeight}px`;
+        
+        // 更新滚动位置
+        function updateScrollPosition() {
+            const translateY = -currentSection * sectionHeight;
+            longScrollContainer.style.transform = `translateY(${translateY}px)`;
+            
+            // 更新指示器
+            scrollDots.forEach((dot, index) => {
+                if (index === currentSection) {
+                    dot.classList.add('active');
+                } else {
+                    dot.classList.remove('active');
+                }
+            });
+            
+            // 更新按钮状态
+            prevBtn.style.display = currentSection === 0 ? 'none' : 'block';
+            nextBtn.style.display = currentSection === totalSections - 1 ? 'none' : 'block';
+            
+            // 为当前section添加动画
+            const currentSectionElement = document.getElementById(`section${currentSection + 1}`);
+            const fadeElements = currentSectionElement.querySelectorAll('.fade-in');
+            fadeElements.forEach(el => {
+                el.style.animation = 'none';
+                setTimeout(() => {
+                    el.style.animation = 'fadeIn 0.8s ease forwards';
+                }, 10);
+            });
+        }
+        
+        // 滚动到指定section
+        function scrollToSection(sectionIndex) {
+            if (sectionIndex < 0 || sectionIndex >= totalSections || isScrolling) return;
+            
+            currentSection = sectionIndex;
+            isScrolling = true;
+            updateScrollPosition();
+            
+            setTimeout(() => {
+                isScrolling = false;
+            }, 1500); // 与CSS过渡时间匹配
+        }
+        
+        // 鼠标滚轮事件
+        let wheelTimeout;
+        window.addEventListener('wheel', (e) => {
+            if (wheelTimeout || isScrolling) return;
+            
+            if (e.deltaY > 0 && currentSection < totalSections - 1) {
+                scrollToSection(currentSection + 1);
+            } else if (e.deltaY < 0 && currentSection > 0) {
+                scrollToSection(currentSection - 1);
+            }
+            
+            wheelTimeout = setTimeout(() => {
+                wheelTimeout = null;
+            }, 1000);
+        });
+        
+        // 触摸滑动事件
+        let touchStartY = 0;
+        window.addEventListener('touchstart', (e) => {
+            touchStartY = e.touches[0].clientY;
+        });
+        
+        window.addEventListener('touchend', (e) => {
+            if (isScrolling) return;
+            
+            const touchEndY = e.changedTouches[0].clientY;
+            const diff = touchStartY - touchEndY;
+            
+            // 滑动距离大于50px才触发
+            if (Math.abs(diff) > 50) {
+                if (diff > 0 && currentSection < totalSections - 1) {
+                    // 向上滑动，下一页
+                    scrollToSection(currentSection + 1);
+                } else if (diff < 0 && currentSection > 0) {
+                    // 向下滑动，上一页
+                    scrollToSection(currentSection - 1);
+                }
+            }
+        });
+        
+        // 指示器点击事件
+        scrollDots.forEach(dot => {
+            dot.addEventListener('click', () => {
+                const sectionIndex = parseInt(dot.getAttribute('data-section'));
+                scrollToSection(sectionIndex);
+            });
+        });
+        
+        // 导航按钮事件
+        prevBtn.addEventListener('click', () => {
+            if (currentSection > 0) {
+                scrollToSection(currentSection - 1);
+            }
+        });
+        
+        nextBtn.addEventListener('click', () => {
+            if (currentSection < totalSections - 1) {
+                scrollToSection(currentSection + 1);
+            }
+        });
+        
+        // 画中画功能
+        const pipContainer = document.getElementById('pipContainer');
+        const pipToggleBtn = document.getElementById('pipToggleBtn');
+        const pipCloseBtn = document.getElementById('pipCloseBtn');
+        let pipExpanded = false;
+        
+        pipToggleBtn.addEventListener('click', () => {
+            pipExpanded = !pipExpanded;
+            
+            if (pipExpanded) {
+                pipContainer.classList.remove('minimized');
+                pipToggleBtn.innerHTML = '<i class="fas fa-compress"></i> 关闭画中画';
+                
+                // 滚动到画中画section
+                scrollToSection(1);
+            } else {
+                pipContainer.classList.add('minimized');
+                pipToggleBtn.innerHTML = '<i class="fas fa-expand"></i> 开启画中画演示';
+            }
+        });
+        
+        pipCloseBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            pipContainer.classList.add('minimized');
+            pipExpanded = false;
+            pipToggleBtn.innerHTML = '<i class="fas fa-expand"></i> 开启画中画演示';
+        });
+        
+        // 微信对话功能
+        const chatInput = document.getElementById('chatInput');
+        const sendMsgBtn = document.getElementById('sendMsgBtn');
+        const wechatChat = document.getElementById('wechatChat');
+        
+        // 预设回复
+        const presetAnswers = [
+            "粤剧的角色分为生、旦、净、末、丑，表演包括唱、做、念、打。",
+            "广东剪纸主要分布在佛山、潮汕等地，其中佛山剪纸以刻刀刻制为主。",
+            "广绣是中国四大名绣之一，以构图饱满、色彩鲜艳、针法多样著称。",
+            "石湾陶塑有700多年历史，以人物陶塑和动物陶塑最为著名。",
+            "潮汕抽纱是刺绣与抽通结合的手工艺品，曾获国际博览会金奖。",
+            "广东凉茶是基于中医理论的草药饮料，2006年入选国家级非遗。",
+            "佛山木版年画始于明代，色彩艳丽，寓意吉祥如意。",
+            "东莞千角灯有一千个角，每角一灯，是民间工艺的瑰宝。"
+        ];
+        
+        sendMsgBtn.addEventListener('click', sendMessage);
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+        
+        function sendMessage() {
+            const message = chatInput.value.trim();
+            if (!message) return;
+            
+            // 添加用户消息
+            const userMessage = document.createElement('div');
+            userMessage.className = 'message self';
+            userMessage.innerHTML = `
+                <div class="avatar">
+                    <img src="https://randomuser.me/api/portraits/men/44.jpg" alt="用户">
+                </div>
+                <div class="message-content">
+                    <div class="message-text">${message}</div>
+                </div>
+            `;
+            wechatChat.appendChild(userMessage);
+            
+            // 清空输入框
+            chatInput.value = '';
+            
+            // 自动滚动到底部
+            wechatChat.scrollTop = wechatChat.scrollHeight;
+            
+            // 模拟回复
+            setTimeout(() => {
+                const randomAnswer = presetAnswers[Math.floor(Math.random() * presetAnswers.length)];
+                
+                const replyMessage = document.createElement('div');
+                replyMessage.className = 'message other';
+                replyMessage.innerHTML = `
+                    <div class="avatar">
+                        <img src="https://randomuser.me/api/portraits/women/32.jpg" alt="非遗小助手">
+                    </div>
+                    <div class="message-content">
+                        <div class="message-text">${randomAnswer}</div>
+                    </div>
+                `;
+                wechatChat.appendChild(replyMessage);
+                
+                // 自动滚动到底部
+                wechatChat.scrollTop = wechatChat.scrollHeight;
+            }, 1000);
+        }
+        
+        // 朋友圈刷新功能
+        const refreshMomentBtn = document.getElementById('refreshMomentBtn');
+        const momentContainer = document.getElementById('momentContainer');
+        
+        // 预设朋友圈内容
+        const presetMoments = [
+            {
+                text: "刚刚体验了制作广东凉茶，了解了各种草药的功效。广东凉茶是基于中医理论的草药饮料，2006年入选国家级非遗！",
+                images: 1
+            },
+            {
+                text: "参观石湾陶瓷博物馆，被精美的陶塑作品震撼！石湾陶塑有700多年历史，以人物陶塑和动物陶塑最为著名。",
+                images: 2
+            },
+            {
+                text: "学习广东剪纸，虽然手法还不熟练，但已经感受到这门艺术的魅力。佛山剪纸以刻刀刻制为主，线条流畅，图案精美。",
+                images: 1
+            },
+            {
+                text: "今天有幸观看了一场粤剧表演，唱腔优美，服饰华丽，不愧是联合国非遗项目！",
+                images: 3
+            }
+        ];
+        
+        refreshMomentBtn.addEventListener('click', () => {
+            // 添加新朋友圈
+            const randomMoment = presetMoments[Math.floor(Math.random() * presetMoments.length)];
+            
+            const momentItem = document.createElement('div');
+            momentItem.className = 'moment-item';
+            
+            let imagesHTML = '';
+            for (let i = 0; i < randomMoment.images; i++) {
+                const colors = [
+                    'linear-gradient(to bottom right, #c9a46d, #b22222)',
+                    'linear-gradient(to bottom right, #b22222, #c9a46d)',
+                    'linear-gradient(to bottom right, #c9a46d, #333)',
+                    'linear-gradient(to bottom right, #333, #b22222)'
+                ];
+                const randomColor = colors[Math.floor(Math.random() * colors.length)];
+                
+                imagesHTML += `
+                    <div class="moment-img">
+                        <div style="width:100%; height:100%; background:${randomColor}; display:flex; align-items:center; justify-content:center; color:white;">
+                            <i class="fas fa-image"></i>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            momentItem.innerHTML = `
+                <div class="moment-text">${randomMoment.text}</div>
+                <div class="moment-images" style="grid-template-columns: repeat(${Math.min(randomMoment.images, 3)}, 1fr);">
+                    ${imagesHTML}
+                </div>
+                <div class="moment-actions">
+                    <span><i class="far fa-heart"></i> ${Math.floor(Math.random() * 50) + 30}</span>
+                    <span><i class="far fa-comment"></i> ${Math.floor(Math.random() * 15) + 5}</span>
+                    <span>${Math.floor(Math.random() * 5) + 1}小时前</span>
+                </div>
+            `;
+            
+            momentContainer.insertBefore(momentItem, momentContainer.querySelector('.moment-item'));
+            
+            // 显示刷新成功提示
+            refreshMomentBtn.innerHTML = '<i class="fas fa-check"></i> 已刷新';
+            setTimeout(() => {
+                refreshMomentBtn.innerHTML = '<i class="fas fa-sync-alt"></i> 刷新朋友圈';
+            }, 1500);
+        });
+        
+        // 初始化
+        updateScrollPosition();
+        
+        // 响应窗口大小变化
+        window.addEventListener('resize', () => {
+            const newSectionHeight = window.innerHeight;
+            longScrollContainer.style.height = `${totalSections * newSectionHeight}px`;
+            updateScrollPosition();
+        });
+        
+        // 页面加载完成后的初始化
+        window.addEventListener('load', () => {
+            // 添加一些初始动画
+            document.querySelectorAll('.fade-in').forEach(el => {
+                el.style.animation = 'fadeIn 0.8s ease forwards';
+            });
+        });
+    </script>
+</body>
+</html>
